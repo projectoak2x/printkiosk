@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPrint Kiosk - Self Service Printing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'roboto': ['Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#E3F2FD',
+                            500: '#2196F3',
+                            700: '#1976D2',
+                        },
+                        secondary: {
+                            500: '#4CAF50',
+                            600: '#388E3C',
+                        },
+                        accent: {
+                            500: '#FF9800',
+                        },
+                        error: {
+                            500: '#F44336',
+                            700: '#D32F2F',
+                        },
+                        surface: {
+                            50: '#FAFAFA',
+                            100: '#F5F5F5',
+                        },
+                        text: {
+                            primary: '#212121',
+                            secondary: '#757575',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        .material-shadow {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1), 0 8px 16px rgba(0,0,0,0.1);
+        }
+        .material-shadow-lg {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.12), 0 16px 32px rgba(0,0,0,0.12);
+        }
+        .ripple-effect {
+            position: relative;
+            overflow: hidden;
+            transform: translate3d(0, 0, 0);
+        }
+        .ripple-effect:after {
+            content: "";
+            display: block;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            background-image: radial-gradient(circle, #fff 10%, transparent 10.01%);
+            background-repeat: no-repeat;
+            background-position: 50%;
+            transform: scale(10, 10);
+            opacity: 0;
+            transition: transform .5s, opacity 1s;
+        }
+        .ripple-effect:active:after {
+            transform: scale(0, 0);
+            opacity: .3;
+            transition: 0s;
+        }
+        .kiosk-btn {
+            min-height: 64px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .qr-code {
+            background: repeating-conic-gradient(#000 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+        }
+    </style>
+</head>
+<body class="bg-surface-50 font-roboto text-text-primary min-h-screen">
+
+<!-- @COMPONENT: KioskHeader -->
+<header class="bg-primary-700 text-white p-6 material-shadow">
+    <div class="container mx-auto flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <i class="fas fa-print text-3xl"></i>
+            <div>
+                <h1 class="text-2xl font-bold">SmartPrint Kiosk</h1>
+                <p class="text-primary-50 text-sm">Self-Service Printing Station</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-6">
+            <!-- Network Status -->
+            <div class="flex items-center space-x-2 bg-secondary-600 px-3 py-2 rounded-full">
+                <i class="fas fa-wifi text-sm"></i>
+                <span class="text-sm font-medium" data-bind="networkStatus">Connected</span>
+            </div>
+            <!-- Printer Status -->
+            <div class="flex items-center space-x-2 bg-secondary-600 px-3 py-2 rounded-full">
+                <i class="fas fa-circle text-xs text-green-300"></i>
+                <span class="text-sm font-medium">Ready</span>
+            </div>
+            <!-- Current Time -->
+            <div class="text-right">
+                <div class="text-lg font-semibold" data-bind="currentTime">14:32</div>
+                <div class="text-xs text-primary-50" data-bind="currentDate">Nov 15, 2024</div>
+            </div>
+        </div>
+    </div>
+</header>
+<!-- @END_COMPONENT: KioskHeader -->
+
+<main class="container mx-auto p-6 max-w-7xl">
+    
+    <!-- @COMPONENT: MainDashboard -->
+    <div id="main-dashboard" class="fade-in">
+        <!-- Welcome Section -->
+        <section class="bg-white rounded-2xl material-shadow p-8 mb-8">
+            <div class="text-center">
+                <i class="fas fa-print text-6xl text-primary-500 mb-4"></i>
+                <h2 class="text-4xl font-bold mb-4">Welcome to SmartPrint</h2>
+                <p class="text-xl text-text-secondary mb-8">Choose your service to get started</p>
+            </div>
+            
+            <!-- Main Service Options -->
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Print Documents -->
+                <button class="service-card bg-gradient-to-br from-primary-500 to-primary-700 text-white p-8 rounded-xl material-shadow-lg hover:shadow-2xl transition-all duration-300 kiosk-btn ripple-effect" onclick="showPrintService()">
+                    <i class="fas fa-file-alt text-5xl mb-4"></i>
+                    <h3 class="text-2xl font-bold mb-2">Print Documents</h3>
+                    <p class="text-primary-50">Upload and print your files</p>
+                </button>
+                
+                <!-- Photocopy -->
+                <button class="service-card bg-gradient-to-br from-secondary-500 to-secondary-600 text-white p-8 rounded-xl material-shadow-lg hover:shadow-2xl transition-all duration-300 kiosk-btn ripple-effect" onclick="showPhotocopyService()">
+                    <i class="fas fa-copy text-5xl mb-4"></i>
+                    <h3 class="text-2xl font-bold mb-2">Photocopy</h3>
+                    <p class="text-green-100">Copy physical documents</p>
+                </button>
+                
+                <!-- Scan to Email -->
+                <button class="service-card bg-gradient-to-br from-accent-500 to-orange-600 text-white p-8 rounded-xl material-shadow-lg hover:shadow-2xl transition-all duration-300 kiosk-btn ripple-effect" onclick="showScanService()">
+                    <i class="fas fa-scanner text-5xl mb-4"></i>
+                    <h3 class="text-2xl font-bold mb-2">Scan to Email</h3>
+                    <p class="text-orange-100">Scan and send documents</p>
+                </button>
+            </div>
+        </section>
+        
+        <!-- Quick Stats -->
+        <section class="grid md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl material-shadow p-6 text-center">
+                <i class="fas fa-users text-3xl text-primary-500 mb-3"></i>
+                <div class="text-2xl font-bold text-text-primary" data-bind="dailyUsers">127</div>
+                <div class="text-sm text-text-secondary">Today's Users</div>
+            </div>
+            <div class="bg-white rounded-xl material-shadow p-6 text-center">
+                <i class="fas fa-print text-3xl text-secondary-500 mb-3"></i>
+                <div class="text-2xl font-bold text-text-primary" data-bind="printJobs">89</div>
+                <div class="text-sm text-text-secondary">Print Jobs</div>
+            </div>
+            <div class="bg-white rounded-xl material-shadow p-6 text-center">
+                <i class="fas fa-copy text-3xl text-accent-500 mb-3"></i>
+                <div class="text-2xl font-bold text-text-primary" data-bind="copyJobs">45</div>
+                <div class="text-sm text-text-secondary">Copy Jobs</div>
+            </div>
+            <div class="bg-white rounded-xl material-shadow p-6 text-center">
+                <i class="fas fa-clock text-3xl text-purple-500 mb-3"></i>
+                <div class="text-2xl font-bold text-text-primary">2min</div>
+                <div class="text-sm text-text-secondary">Avg. Wait Time</div>
+            </div>
+        </section>
+    </div>
+    <!-- @END_COMPONENT: MainDashboard -->
+    
+    <!-- @COMPONENT: PrintService -->
+    <div id="print-service" class="hidden fade-in">
+        <div class="bg-white rounded-2xl material-shadow p-8">
+            <!-- Back Button and Title -->
+            <div class="flex items-center mb-8">
+                <button onclick="showMainDashboard()" class="mr-6 p-3 rounded-full hover:bg-surface-100 transition-colors">
+                    <i class="fas fa-arrow-left text-2xl text-primary-500"></i>
+                </button>
+                <div>
+                    <h2 class="text-3xl font-bold text-text-primary">Print Documents</h2>
+                    <p class="text-text-secondary">Upload your documents and customize print settings</p>
+                </div>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Document Upload Section -->
+                <div class="space-y-6">
+                    <!-- QR Code Upload -->
+                    <div class="border-2 border-dashed border-primary-500 rounded-xl p-8 text-center bg-primary-50">
+                        <div class="mb-6">
+                            <!-- QR Code placeholder -->
+                            <div class="w-48 h-48 mx-auto bg-white border-2 border-gray-300 rounded-lg qr-code mb-4"></div>
+                            <div class="bg-white px-4 py-2 rounded-full inline-block border border-gray-300">
+                                <span class="font-mono text-lg" data-bind="qrSessionId">QR-2024-1115-001</span>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2">Scan to Upload</h3>
+                        <p class="text-text-secondary mb-4">Use your phone to scan this QR code and upload documents wirelessly</p>
+                        <div class="text-sm text-text-secondary bg-white px-4 py-2 rounded-full inline-block">
+                            <i class="fas fa-wifi mr-2"></i>Network: SmartPrint_Kiosk
+                        </div>
+                    </div>
+                    
+                    <!-- Alternative Upload Methods -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <button class="p-6 border-2 border-gray-300 rounded-xl hover:border-primary-500 hover:bg-primary-50 transition-all kiosk-btn" onclick="showFileUpload()">
+                            <i class="fas fa-usb text-3xl text-primary-500 mb-3"></i>
+                            <div class="font-medium">USB Drive</div>
+                            <div class="text-sm text-text-secondary">Insert USB device</div>
+                        </button>
+                        <button class="p-6 border-2 border-gray-300 rounded-xl hover:border-primary-500 hover:bg-primary-50 transition-all kiosk-btn" onclick="showCloudUpload()">
+                            <i class="fas fa-cloud text-3xl text-primary-500 mb-3"></i>
+                            <div class="font-medium">Cloud Storage</div>
+                            <div class="text-sm text-text-secondary">Google Drive, Dropbox</div>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Print Settings -->
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold">Print Settings</h3>
+                    
+                    <!-- Paper Size Selection -->
+                    <div>
+                        <label class="block text-lg font-medium mb-3">Paper Size</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button class="paper-size-btn border-2 border-primary-500 bg-primary-50 text-primary-700 p-4 rounded-lg font-medium transition-all" data-size="A4">
+                                A4 (8.27 × 11.69)
+                            </button>
+                            <button class="paper-size-btn border-2 border-gray-300 p-4 rounded-lg font-medium hover:border-primary-500 transition-all" data-size="A3">
+                                A3 (11.69 × 16.54)
+                            </button>
+                            <button class="paper-size-btn border-2 border-gray-300 p-4 rounded-lg font-medium hover:border-primary-500 transition-all" data-size="Letter">
+                                Letter (8.5 × 11)
+                            </button>
+                            <button class="paper-size-btn border-2 border-gray-300 p-4 rounded-lg font-medium hover:border-primary-500 transition-all" data-size="Legal">
+                                Legal (8.5 × 14)
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Print Options -->
+                    <div class="grid grid-cols-2 gap-6">
+                        <!-- Color Option -->
+                        <div>
+                            <label class="block text-lg font-medium mb-3">Color</label>
+                            <select class="w-full p-4 border-2 border-gray-300 rounded-lg text-lg focus:border-primary-500 focus:outline-none" data-bind="colorOption">
+                                <option value="color">Color ($0.25/page)</option>
+                                <option value="bw" selected>Black & White ($0.10/page)</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Copies -->
+                        <div>
+                            <label class="block text-lg font-medium mb-3">Copies</label>
+                            <div class="flex items-center border-2 border-gray-300 rounded-lg">
+                                <button class="p-4 hover:bg-surface-100 transition-colors" onclick="decrementCopies()">
+                                    <i class="fas fa-minus text-xl"></i>
+                                </button>
+                                <input type="number" value="1" min="1" max="100" class="flex-1 p-4 text-center text-xl font-semibold focus:outline-none" id="copies-input" data-bind="copies">
+                                <button class="p-4 hover:bg-surface-100 transition-colors" onclick="incrementCopies()">
+                                    <i class="fas fa-plus text-xl"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Options -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-surface-100 rounded-lg">
+                            <span class="font-medium">Double-sided printing</span>
+                            <button class="toggle-btn w-14 h-8 bg-gray-300 rounded-full relative transition-colors" onclick="toggleDoubleSided(this)">
+                                <div class="toggle-circle w-6 h-6 bg-white rounded-full absolute top-1 left-1 transition-transform"></div>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-surface-100 rounded-lg">
+                            <span class="font-medium">Staple pages</span>
+                            <button class="toggle-btn w-14 h-8 bg-gray-300 rounded-full relative transition-colors" onclick="toggleStaple(this)">
+                                <div class="toggle-circle w-6 h-6 bg-white rounded-full absolute top-1 left-1 transition-transform"></div>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Cost Estimate -->
+                    <div class="bg-surface-100 p-6 rounded-xl">
+                        <h4 class="text-lg font-semibold mb-4">Cost Estimate</h4>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span>Pages: <span data-bind="estimatedPages">5</span></span>
+                                <span data-bind="pagesCost">$0.50</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Copies: <span data-bind="copies">1</span></span>
+                                <span>×1</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Total:</span>
+                                <span class="text-primary-700" data-bind="totalCost">$0.50</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex justify-end space-x-4 mt-8 pt-6 border-t">
+                <button onclick="showMainDashboard()" class="px-8 py-4 border-2 border-gray-300 text-text-primary rounded-lg hover:bg-surface-100 transition-colors kiosk-btn font-medium">
+                    Cancel
+                </button>
+                <button onclick="showPayment()" class="px-8 py-4 bg-primary-500 text-white rounded-lg hover:bg-primary-700 transition-colors kiosk-btn font-medium material-shadow" disabled>
+                    <i class="fas fa-upload mr-2"></i>
+                    Upload Documents First
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: PrintService -->
+    
+    <!-- @COMPONENT: PhotocopyService -->
+    <div id="photocopy-service" class="hidden fade-in">
+        <div class="bg-white rounded-2xl material-shadow p-8">
+            <!-- Header -->
+            <div class="flex items-center mb-8">
+                <button onclick="showMainDashboard()" class="mr-6 p-3 rounded-full hover:bg-surface-100 transition-colors">
+                    <i class="fas fa-arrow-left text-2xl text-primary-500"></i>
+                </button>
+                <div>
+                    <h2 class="text-3xl font-bold text-text-primary">Photocopy Service</h2>
+                    <p class="text-text-secondary">Place your document on the scanner and select copy options</p>
+                </div>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Scanner Interface -->
+                <div class="space-y-6">
+                    <!-- Scanner Status -->
+                    <div class="bg-surface-100 p-6 rounded-xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-semibold">Scanner Status</h3>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-3 h-3 bg-secondary-500 rounded-full"></div>
+                                <span class="text-secondary-600 font-medium">Ready</span>
+                            </div>
+                        </div>
+                        <div class="bg-white p-8 rounded-lg border-2 border-dashed border-gray-300 text-center">
+                            <i class="fas fa-file-alt text-6xl text-gray-400 mb-4"></i>
+                            <p class="text-text-secondary text-lg">Place document face down on the scanner glass</p>
+                            <p class="text-sm text-text-secondary mt-2">Maximum size: A3 (11.69 × 16.54 inches)</p>
+                        </div>
+                        <button class="w-full mt-4 bg-primary-500 text-white p-4 rounded-lg hover:bg-primary-700 transition-colors kiosk-btn font-medium" onclick="startPreview()">
+                            <i class="fas fa-search mr-2"></i>
+                            Preview Document
+                        </button>
+                    </div>
+                    
+                    <!-- Document Preview -->
+                    <div class="bg-surface-100 p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold mb-4">Preview</h3>
+                        <div class="bg-white p-4 rounded-lg border-2 border-gray-300">
+                            <!-- Document preview image placeholder -->
+                            <div class="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
+                                <div class="text-center text-gray-500">
+                                    <i class="fas fa-eye text-4xl mb-2"></i>
+                                    <p>Preview will appear here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Copy Settings -->
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold">Copy Settings</h3>
+                    
+                    <!-- Paper Size -->
+                    <div>
+                        <label class="block text-lg font-medium mb-3">Output Size</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button class="border-2 border-primary-500 bg-primary-50 text-primary-700 p-4 rounded-lg font-medium transition-all">
+                                Same as Original
+                            </button>
+                            <button class="border-2 border-gray-300 p-4 rounded-lg font-medium hover:border-primary-500 transition-all">
+                                A4 (8.27 × 11.69)
+                            </button>
+                            <button class="border-2 border-gray-300 p-4 rounded-lg font-medium hover:border-primary-500 transition-all">
+                                A3 (11.69 × 16.54)
+                            </button>
+                            <button class="border-2 border-gray-300 p-4 rounded-lg font-medium hover:border-primary-500 transition-all">
+                                Letter (8.5 × 11)
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Quality and Color Settings -->
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-lg font-medium mb-3">Quality</label>
+                            <select class="w-full p-4 border-2 border-gray-300 rounded-lg text-lg focus:border-primary-500 focus:outline-none">
+                                <option value="standard" selected>Standard</option>
+                                <option value="high">High Quality</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-lg font-medium mb-3">Color</label>
+                            <select class="w-full p-4 border-2 border-gray-300 rounded-lg text-lg focus:border-primary-500 focus:outline-none">
+                                <option value="auto" selected>Auto Detect</option>
+                                <option value="color">Color</option>
+                                <option value="bw">Black & White</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Number of Copies -->
+                    <div>
+                        <label class="block text-lg font-medium mb-3">Number of Copies</label>
+                        <div class="flex items-center border-2 border-gray-300 rounded-lg">
+                            <button class="p-4 hover:bg-surface-100 transition-colors" onclick="decrementCopiesCopy()">
+                                <i class="fas fa-minus text-xl"></i>
+                            </button>
+                            <input type="number" value="1" min="1" max="99" class="flex-1 p-4 text-center text-xl font-semibold focus:outline-none" id="copy-copies-input">
+                            <button class="p-4 hover:bg-surface-100 transition-colors" onclick="incrementCopiesCopy()">
+                                <i class="fas fa-plus text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Options -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-surface-100 rounded-lg">
+                            <span class="font-medium">Double-sided copying</span>
+                            <button class="toggle-btn w-14 h-8 bg-gray-300 rounded-full relative transition-colors">
+                                <div class="toggle-circle w-6 h-6 bg-white rounded-full absolute top-1 left-1 transition-transform"></div>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between p-4 bg-surface-100 rounded-lg">
+                            <span class="font-medium">Collate copies</span>
+                            <button class="toggle-btn w-14 h-8 bg-gray-300 rounded-full relative transition-colors">
+                                <div class="toggle-circle w-6 h-6 bg-white rounded-full absolute top-1 left-1 transition-transform"></div>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Cost Estimate -->
+                    <div class="bg-surface-100 p-6 rounded-xl">
+                        <h4 class="text-lg font-semibold mb-4">Cost Estimate</h4>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span>Copies: <span data-bind="photoCopies">1</span></span>
+                                <span data-bind="photoCost">$0.15</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Size: A4</span>
+                                <span>Standard rate</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Total:</span>
+                                <span class="text-primary-700" data-bind="photoTotal">$0.15</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex justify-end space-x-4 mt-8 pt-6 border-t">
+                <button onclick="showMainDashboard()" class="px-8 py-4 border-2 border-gray-300 text-text-primary rounded-lg hover:bg-surface-100 transition-colors kiosk-btn font-medium">
+                    Cancel
+                </button>
+                <button onclick="showPayment()" class="px-8 py-4 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors kiosk-btn font-medium material-shadow">
+                    <i class="fas fa-copy mr-2"></i>
+                    Start Copying
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: PhotocopyService -->
+    
+    <!-- @COMPONENT: PaymentInterface -->
+    <div id="payment-interface" class="hidden fade-in">
+        <div class="bg-white rounded-2xl material-shadow p-8">
+            <!-- Header -->
+            <div class="flex items-center mb-8">
+                <button onclick="goBackFromPayment()" class="mr-6 p-3 rounded-full hover:bg-surface-100 transition-colors">
+                    <i class="fas fa-arrow-left text-2xl text-primary-500"></i>
+                </button>
+                <div>
+                    <h2 class="text-3xl font-bold text-text-primary">Payment</h2>
+                    <p class="text-text-secondary">Choose your preferred payment method</p>
+                </div>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Order Summary -->
+                <div class="space-y-6">
+                    <div class="bg-surface-100 p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold mb-4">Order Summary</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Service:</span>
+                                <span data-bind="selectedService">Print Documents</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Pages:</span>
+                                <span data-bind="totalPages">5 pages</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Copies:</span>
+                                <span data-bind="totalCopies">1 copy</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Paper Size:</span>
+                                <span data-bind="paperSize">A4</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Color:</span>
+                                <span data-bind="colorType">Black & White</span>
+                            </div>
+                            <hr class="my-4">
+                            <div class="flex justify-between items-center text-xl font-bold">
+                                <span>Total Amount:</span>
+                                <span class="text-primary-700" data-bind="finalTotal">$0.50</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Job Details -->
+                    <div class="bg-surface-100 p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold mb-4">Job Details</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span>Job ID:</span>
+                                <span class="font-mono" data-bind="jobId">PRT-2024-1115-001</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Estimated Time:</span>
+                                <span data-bind="estimatedTime">2 minutes</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Queue Position:</span>
+                                <span data-bind="queuePosition">1st in line</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Payment Methods -->
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold">Payment Methods</h3>
+                    
+                    <!-- Digital Wallet -->
+                    <button class="payment-method w-full p-6 border-2 border-gray-300 rounded-xl hover:border-primary-500 hover:bg-primary-50 transition-all text-left group" onclick="selectPaymentMethod('wallet', this)">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-wallet text-2xl text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-semibold">Digital Wallet</h4>
+                                    <p class="text-text-secondary">Apple Pay, Google Pay, Samsung Pay</p>
+                                </div>
+                            </div>
+                            <i class="fas fa-circle-check text-2xl text-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                    </button>
+                    
+                    <!-- Credit/Debit Card -->
+                    <button class="payment-method w-full p-6 border-2 border-gray-300 rounded-xl hover:border-primary-500 hover:bg-primary-50 transition-all text-left group" onclick="selectPaymentMethod('card', this)">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-credit-card text-2xl text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-semibold">Credit/Debit Card</h4>
+                                    <p class="text-text-secondary">Visa, Mastercard, American Express</p>
+                                </div>
+                            </div>
+                            <i class="fas fa-circle-check text-2xl text-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                    </button>
+                    
+                    <!-- Cash/Coins -->
+                    <button class="payment-method w-full p-6 border-2 border-gray-300 rounded-xl hover:border-primary-500 hover:bg-primary-50 transition-all text-left group" onclick="selectPaymentMethod('cash', this)">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-coins text-2xl text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-semibold">Cash/Coins</h4>
+                                    <p class="text-text-secondary">Insert bills and coins</p>
+                                </div>
+                            </div>
+                            <i class="fas fa-circle-check text-2xl text-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                    </button>
+                    
+                    <!-- Campus Card -->
+                    <button class="payment-method w-full p-6 border-2 border-gray-300 rounded-xl hover:border-primary-500 hover:bg-primary-50 transition-all text-left group" onclick="selectPaymentMethod('campus', this)">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-16 h-16 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-id-card text-2xl text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-semibold">Campus Card</h4>
+                                    <p class="text-text-secondary">Student/Staff ID card</p>
+                                </div>
+                            </div>
+                            <i class="fas fa-circle-check text-2xl text-primary-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex justify-end space-x-4 mt-8 pt-6 border-t">
+                <button onclick="goBackFromPayment()" class="px-8 py-4 border-2 border-gray-300 text-text-primary rounded-lg hover:bg-surface-100 transition-colors kiosk-btn font-medium">
+                    Back to Settings
+                </button>
+                <button id="process-payment-btn" onclick="processPayment()" class="px-8 py-4 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors kiosk-btn font-medium material-shadow opacity-50" disabled>
+                    <i class="fas fa-credit-card mr-2"></i>
+                    Process Payment
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: PaymentInterface -->
+    
+    <!-- @COMPONENT: JobStatus -->
+    <div id="job-status" class="hidden fade-in">
+        <div class="bg-white rounded-2xl material-shadow p-8 text-center">
+            <!-- Processing Animation -->
+            <div class="mb-8">
+                <div class="w-32 h-32 mx-auto mb-6">
+                    <div class="relative w-full h-full">
+                        <div class="absolute inset-0 border-8 border-surface-100 rounded-full"></div>
+                        <div class="absolute inset-0 border-8 border-primary-500 rounded-full border-b-transparent animate-spin"></div>
+                        <div class="absolute inset-4 bg-primary-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-print text-3xl text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                <h2 class="text-3xl font-bold text-text-primary mb-2">Processing Your Job</h2>
+                <p class="text-xl text-text-secondary" data-bind="processingStatus">Preparing documents...</p>
+            </div>
+            
+            <!-- Progress Steps -->
+            <div class="flex justify-center items-center space-x-8 mb-8">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-secondary-500 rounded-full flex items-center justify-center text-white font-bold">
+                        <i class="fas fa-check text-sm"></i>
+                    </div>
+                    <span class="ml-3 font-medium text-secondary-600">Payment</span>
+                </div>
+                <div class="w-16 h-0.5 bg-secondary-500"></div>
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
+                        <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                    </div>
+                    <span class="ml-3 font-medium text-primary-600">Processing</span>
+                </div>
+                <div class="w-16 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-gray-500">
+                        <i class="fas fa-print text-sm"></i>
+                    </div>
+                    <span class="ml-3 font-medium text-gray-500">Printing</span>
+                </div>
+                <div class="w-16 h-0.5 bg-gray-300"></div>
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-gray-500">
+                        <i class="fas fa-check text-sm"></i>
+                    </div>
+                    <span class="ml-3 font-medium text-gray-500">Complete</span>
+                </div>
+            </div>
+            
+            <!-- Job Information -->
+            <div class="bg-surface-100 p-6 rounded-xl mb-8 max-w-md mx-auto">
+                <h3 class="font-semibold mb-4">Job Information</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span>Job ID:</span>
+                        <span class="font-mono" data-bind="currentJobId">PRT-2024-1115-001</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Estimated Time:</span>
+                        <span data-bind="remainingTime">1m 30s</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Pages Progress:</span>
+                        <span><span data-bind="printedPages">0</span> / <span data-bind="totalJobPages">5</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cancel Option -->
+            <button onclick="cancelJob()" class="px-6 py-3 border-2 border-error-500 text-error-500 rounded-lg hover:bg-error-50 transition-colors font-medium">
+                Cancel Job
+            </button>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: JobStatus -->
+    
+    <!-- @COMPONENT: Receipt -->
+    <div id="receipt-screen" class="hidden fade-in">
+        <div class="bg-white rounded-2xl material-shadow p-8 text-center max-w-2xl mx-auto">
+            <!-- Success Icon -->
+            <div class="mb-8">
+                <div class="w-24 h-24 bg-secondary-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-check text-4xl text-white"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-text-primary mb-2">Job Complete!</h2>
+                <p class="text-xl text-text-secondary">Your documents have been printed successfully</p>
+            </div>
+            
+            <!-- Digital Receipt -->
+            <div class="bg-surface-100 p-6 rounded-xl mb-8 text-left max-w-md mx-auto" style="font-family: 'Courier New', monospace;">
+                <div class="text-center border-b border-gray-300 pb-4 mb-4">
+                    <h3 class="font-bold text-lg">SmartPrint Kiosk</h3>
+                    <p class="text-sm">University Library - 2nd Floor</p>
+                    <p class="text-sm" data-bind="receiptDateTime">Nov 15, 2024 - 14:32:15</p>
+                </div>
+                
+                <div class="space-y-1 text-sm">
+                    <div class="flex justify-between">
+                        <span>Job ID:</span>
+                        <span data-bind="receiptJobId">PRT-2024-1115-001</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Service:</span>
+                        <span data-bind="receiptService">Print Documents</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Pages:</span>
+                        <span data-bind="receiptPages">5 pages</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Copies:</span>
+                        <span data-bind="receiptCopies">1 copy</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Paper Size:</span>
+                        <span data-bind="receiptPaperSize">A4</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Color:</span>
+                        <span data-bind="receiptColor">Black & White</span>
+                    </div>
+                    
+                    <hr class="my-2 border-gray-400">
+                    
+                    <div class="flex justify-between">
+                        <span>Subtotal:</span>
+                        <span data-bind="receiptSubtotal">$0.50</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Tax:</span>
+                        <span data-bind="receiptTax">$0.00</span>
+                    </div>
+                    <div class="flex justify-between font-bold">
+                        <span>Total Paid:</span>
+                        <span data-bind="receiptTotal">$0.50</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Payment Method:</span>
+                        <span data-bind="receiptPayment">Digital Wallet</span>
+                    </div>
+                    
+                    <hr class="my-2 border-gray-400">
+                    
+                    <div class="text-center text-xs mt-4">
+                        <p>Thank you for using SmartPrint!</p>
+                        <p>Questions? Email: support@smartprint.edu</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Receipt Options -->
+            <div class="flex justify-center space-x-4 mb-8">
+                <button onclick="emailReceipt()" class="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
+                    <i class="fas fa-envelope mr-2"></i>
+                    Email Receipt
+                </button>
+                <button onclick="printReceipt()" class="px-6 py-3 border-2 border-primary-500 text-primary-500 rounded-lg hover:bg-primary-50 transition-colors font-medium">
+                    <i class="fas fa-print mr-2"></i>
+                    Print Receipt
+                </button>
+            </div>
+            
+            <!-- New Job Button -->
+            <button onclick="showMainDashboard()" class="px-8 py-4 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors kiosk-btn font-medium material-shadow">
+                <i class="fas fa-plus mr-2"></i>
+                Start New Job
+            </button>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: Receipt -->
+</main>
+
+<!-- Toast Notifications -->
+<div id="toast-container" class="fixed top-20 right-6 z-50 space-y-4"></div>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden items-center justify-center">
+    <div class="bg-white rounded-xl p-8 material-shadow text-center">
+        <div class="w-16 h-16 border-4 border-primary-500 border-b-transparent rounded-full animate-spin mx-auto mb-4"></div>
+        <p class="text-lg font-medium">Processing...</p>
+    </div>
+</div>
+
+<script>
+(function() {
+    let selectedPaymentMethod = null;
+    let currentService = 'print';
+    
+    // TODO: Implement business logic, API calls, and state management
+    // TODO: Add real QR code generation functionality  
+    // TODO: Integrate with actual payment processing systems
+    // TODO: Add file upload handling for USB/cloud services
+    // TODO: Connect to printer/scanner hardware APIs
+    
+    // Navigation Functions
+    window.showMainDashboard = function() {
+        hideAllScreens();
+        document.getElementById('main-dashboard').classList.remove('hidden');
+    };
+    
+    window.showPrintService = function() {
+        hideAllScreens();
+        currentService = 'print';
+        document.getElementById('print-service').classList.remove('hidden');
+    };
+    
+    window.showPhotocopyService = function() {
+        hideAllScreens();
+        currentService = 'photocopy';
+        document.getElementById('photocopy-service').classList.remove('hidden');
+    };
+    
+    window.showScanService = function() {
+        // TODO: Implement scan service interface
+        showToast('Scan service coming soon!', 'info');
+    };
+    
+    window.showPayment = function() {
+        hideAllScreens();
+        document.getElementById('payment-interface').classList.remove('hidden');
+    };
+    
+    window.goBackFromPayment = function() {
+        if (currentService === 'print') {
+            showPrintService();
+        } else if (currentService === 'photocopy') {
+            showPhotocopyService();
+        }
+    };
+    
+    function hideAllScreens() {
+        const screens = ['main-dashboard', 'print-service', 'photocopy-service', 'payment-interface', 'job-status', 'receipt-screen'];
+        screens.forEach(screen => {
+            document.getElementById(screen).classList.add('hidden');
+        });
+    }
+    
+    // Paper size selection
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('paper-size-btn')) {
+            // Remove active state from all buttons
+            document.querySelectorAll('.paper-size-btn').forEach(btn => {
+                btn.classList.remove('border-primary-500', 'bg-primary-50', 'text-primary-700');
+                btn.classList.add('border-gray-300');
+            });
+            // Add active state to clicked button
+            e.target.classList.add('border-primary-500', 'bg-primary-50', 'text-primary-700');
+            e.target.classList.remove('border-gray-300');
+        }
+    });
+    
+    // Copy count functions
+    window.incrementCopies = function() {
+        const input = document.getElementById('copies-input');
+        const currentValue = parseInt(input.value);
+        if (currentValue < 100) {
+            input.value = currentValue + 1;
+        }
+    };
+    
+    window.decrementCopies = function() {
+        const input = document.getElementById('copies-input');
+        const currentValue = parseInt(input.value);
+        if (currentValue > 1) {
+            input.value = currentValue - 1;
+        }
+    };
+    
+    window.incrementCopiesCopy = function() {
+        const input = document.getElementById('copy-copies-input');
+        const currentValue = parseInt(input.value);
+        if (currentValue < 99) {
+            input.value = currentValue + 1;
+        }
+    };
+    
+    window.decrementCopiesCopy = function() {
+        const input = document.getElementById('copy-copies-input');
+        const currentValue = parseInt(input.value);
+        if (currentValue > 1) {
+            input.value = currentValue - 1;
+        }
+    };
+    
+    // Toggle functions
+    window.toggleDoubleSided = function(button) {
+        toggleSwitch(button);
+    };
+    
+    window.toggleStaple = function(button) {
+        toggleSwitch(button);
+    };
+    
+    function toggleSwitch(button) {
+        const circle = button.querySelector('.toggle-circle');
+        const isActive = button.classList.contains('bg-primary-500');
+        
+        if (isActive) {
+            button.classList.remove('bg-primary-500');
+            button.classList.add('bg-gray-300');
+            circle.classList.remove('translate-x-6');
+        } else {
+            button.classList.add('bg-primary-500');
+            button.classList.remove('bg-gray-300');
+            circle.classList.add('translate-x-6');
+        }
+    }
+    
+    // Payment method selection
+    window.selectPaymentMethod = function(method, element) {
+        selectedPaymentMethod = method;
+        
+        // Remove selection from all payment methods
+        document.querySelectorAll('.payment-method').forEach(btn => {
+            btn.classList.remove('border-primary-500', 'bg-primary-50');
+            btn.classList.add('border-gray-300');
+            btn.querySelector('.fa-circle-check').classList.add('opacity-0');
+        });
+        
+        // Add selection to clicked method
+        element.classList.add('border-primary-500', 'bg-primary-50');
+        element.classList.remove('border-gray-300');
+        element.querySelector('.fa-circle-check').classList.remove('opacity-0');
+        
+        // Enable process payment button
+        const processBtn = document.getElementById('process-payment-btn');
+        processBtn.disabled = false;
+        processBtn.classList.remove('opacity-50');
+    };
+    
+    // Payment processing
+    window.processPayment = function() {
+        if (!selectedPaymentMethod) {
+            showToast('Please select a payment method', 'error');
+            return;
+        }
+        
+        showLoading();
+        
+        // Simulate payment processing
+        setTimeout(() => {
+            hideLoading();
+            showJobStatus();
+        }, 2000);
+    };
+    
+    function showJobStatus() {
+        hideAllScreens();
+        document.getElementById('job-status').classList.remove('hidden');
+        
+        // Simulate job processing
+        let progress = 0;
+        const statusTexts = [
+            'Preparing documents...',
+            'Sending to printer...',
+            'Printing in progress...',
+            'Finishing job...'
+        ];
+        
+        const interval = setInterval(() => {
+            progress++;
+            if (progress < statusTexts.length) {
+                document.querySelector('[data-bind="processingStatus"]').textContent = statusTexts[progress];
+            } else {
+                clearInterval(interval);
+                showReceipt();
+            }
+        }, 1500);
+    }
+    
+    function showReceipt() {
+        hideAllScreens();
+        document.getElementById('receipt-screen').classList.remove('hidden');
+    }
+    
+    // Preview and scanning functions
+    window.startPreview = function() {
+        showToast('Scanning document...', 'info');
+        // TODO: Implement actual scanning functionality
+    };
+    
+    // File upload functions
+    window.showFileUpload = function() {
+        showToast('Please insert USB drive', 'info');
+        // TODO: Implement USB file detection and upload
+    };
+    
+    window.showCloudUpload = function() {
+        showToast('Cloud storage integration coming soon!', 'info');
+        // TODO: Implement cloud storage integration
+    };
+    
+    // Receipt functions
+    window.emailReceipt = function() {
+        showToast('Email receipt sent!', 'success');
+        // TODO: Implement email receipt functionality
+    };
+    
+    window.printReceipt = function() {
+        showToast('Printing receipt...', 'info');
+        // TODO: Implement receipt printing
+    };
+    
+    // Job management
+    window.cancelJob = function() {
+        if (confirm('Are you sure you want to cancel this job?')) {
+            showToast('Job cancelled successfully', 'success');
+            showMainDashboard();
+        }
+    };
+    
+    // Utility functions
+    function showLoading() {
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        document.getElementById('loading-overlay').classList.add('flex');
+    }
+    
+    function hideLoading() {
+        document.getElementById('loading-overlay').classList.add('hidden');
+        document.getElementById('loading-overlay').classList.remove('flex');
+    }
+    
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const colors = {
+            success: 'bg-secondary-500',
+            error: 'bg-error-500',
+            warning: 'bg-accent-500',
+            info: 'bg-primary-500'
+        };
+        
+        const icons = {
+            success: 'fa-check',
+            error: 'fa-exclamation-triangle',
+            warning: 'fa-exclamation-circle',
+            info: 'fa-info-circle'
+        };
+        
+        toast.className = `${colors[type]} text-white px-6 py-4 rounded-lg material-shadow flex items-center space-x-3 transform translate-x-full transition-transform duration-300`;
+        toast.innerHTML = `
+            <i class="fas ${icons[type]}"></i>
+            <span class="font-medium">${message}</span>
+            <button onclick="this.parentElement.remove()" class="ml-4 hover:bg-white hover:bg-opacity-20 rounded p-1">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+        `;
+        
+        document.getElementById('toast-container').appendChild(toast);
+        
+        // Animate in
+        setTimeout(() => {
+            toast.classList.remove('translate-x-full');
+        }, 100);
+        
+        // Auto remove
+        setTimeout(() => {
+            toast.classList.add('translate-x-full');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    }
+    
+    // Initialize time display
+    function updateTime() {
+        const now = new Date();
+        const timeElement = document.querySelector('[data-bind="currentTime"]');
+        const dateElement = document.querySelector('[data-bind="currentDate"]');
+        
+        if (timeElement) {
+            timeElement.textContent = now.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+            });
+        }
+        
+        if (dateElement) {
+            dateElement.textContent = now.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+    }
+    
+    // Update time every minute
+    updateTime();
+    setInterval(updateTime, 60000);
+    
+    // Initialize mock data
+    function initializeMockData() {
+        // TODO: Replace with actual data binding
+        const mockData = {
+            dailyUsers: Math.floor(Math.random() * 200) + 100,
+            printJobs: Math.floor(Math.random() * 150) + 50,
+            copyJobs: Math.floor(Math.random() * 80) + 20
+        };
+        
+        Object.keys(mockData).forEach(key => {
+            const element = document.querySelector(`[data-bind="${key}"]`);
+            if (element) {
+                element.textContent = mockData[key];
+            }
+        });
+    }
+    
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeMockData();
+        showToast('Welcome to SmartPrint Kiosk!', 'success');
+    });
+})();
+</script>
+
+</body>
+</html>
